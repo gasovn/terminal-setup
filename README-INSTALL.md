@@ -14,10 +14,6 @@ sudo dnf install -y wezterm fish starship fd-find bat zoxide fzf ripgrep
 
 # Сборочные тулы и рантаймы (nvim сам ставится через setup.sh — см. п. 3)
 sudo dnf install -y gcc gcc-c++ clang make cmake nodejs npm python3 python3-pip go unzip curl wget wl-clipboard lazygit
-
-# Опциональные тулы для kulala.nvim (REST/HTTP клиент в nvim)
-# grpcurl — для gRPC-запросов; пропусти если gRPC не нужен
-sudo dnf install -y grpcurl
 ```
 
 ### Через Rust/Cargo (eza и yazi нет в dnf)
@@ -33,9 +29,6 @@ cargo install eza
 # Установить yazi (файл-менеджер)
 cargo install --force yazi-build
 yazi-build
-
-# Установить websocat (для kulala.nvim, WebSocket-запросы; пропусти если не нужно)
-cargo install websocat
 ```
 
 ### Шрифт: FiraCode Nerd Font

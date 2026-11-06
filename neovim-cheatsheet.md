@@ -228,7 +228,7 @@ Directories show the highest-priority icon from their children. File names are c
 ### HTTP (.http files)
 | `<leader>hr` | Run request |
 | `<leader>hl` | Replay last request |
-| `<leader>hi` | Inspect request |
+| `<leader>hi` | Yank request as curl |
 | `[r` / `]r` | Prev/Next request |
 
 ## Russian Layout (langmap)

@@ -18,7 +18,7 @@ require("lazy").setup("plugins", {
   install = { colorscheme = { "gruvbox-material", "habamax" } },
   checker = { enabled = true, notify = false },
   change_detection = { notify = false },
-  -- No plugins use luarocks; skip hererocks bootstrap to silence health warnings.
+  -- Luarocks disabled; the few rock deps (rest.nvim) are installed as plain plugins, see plugins/rest.lua.
   rocks = { enabled = false },
   performance = {
     rtp = {
