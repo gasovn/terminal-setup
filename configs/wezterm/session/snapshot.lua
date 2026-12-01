@@ -87,8 +87,10 @@ function M.capture(mux, ctx)
     return { version = 1, saved_at = ctx.now, windows = windows }
 end
 
--- Fingerprint of everything worth persisting. Timestamps are excluded on
--- purpose: including them would rewrite the file every tick. Ratios are
+-- Fingerprint of everything worth persisting. Snapshot and activity timestamps
+-- are excluded on purpose: including them would rewrite the file every tick.
+-- The time of a pane's last command is included: it changes per command, not
+-- per tick. Ratios are
 -- rounded to 1% so resizing the window does not count as a change. Focus is
 -- included even though it is not restored: last_active rides on it, and
 -- without it moving between windows would never reach the file at all.
