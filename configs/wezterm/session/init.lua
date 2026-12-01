@@ -50,14 +50,16 @@ local function read_agent(pane_id)
 end
 
 -- Files of a wezterm that is gone point at panes that no longer exist; files of
--- another running wezterm belong to it and stay.
+-- another running wezterm belong to it and stay. At gui-startup this process has
+-- no panes yet, so a file with its own pid is a leftover of an earlier wezterm.
 local function prune_agents()
     local ok, files = pcall(wezterm.read_dir, state_dir() .. '/agents')
     if not ok then return end
+    local own = tostring(wezterm.procinfo.pid())
     for _, path in ipairs(files) do
         local pid = path:match('/(%d+)%-%d+%.json$')
         if pid then
-            local alive = io.open('/proc/' .. pid .. '/stat', 'r')
+            local alive = pid ~= own and io.open('/proc/' .. pid .. '/stat', 'r')
             if alive then alive:close() else os.remove(path) end
         end
     end
@@ -195,7 +197,10 @@ function M.setup(opts)
     local pending, asking = nil, false
 
     wezterm.on('gui-startup', function(cmd)
-        prune_agents()
+        local pruned, prune_err = pcall(prune_agents)
+        if not pruned then
+            log('session: cannot prune agent records: ' .. tostring(prune_err))
+        end
         local ok, saved = pcall(function() return eng:pending() end)
         if not ok then
             log('session: cannot read snapshot: ' .. tostring(saved))
