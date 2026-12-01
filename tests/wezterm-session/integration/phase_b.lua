@@ -13,6 +13,7 @@ package.path = repo .. '/configs/wezterm/?.lua;' .. package.path
 local restore = require 'session.restore'
 local snapshot = require 'session.snapshot'
 local store_mod = require 'session.store'
+local lastcmd = require 'session.lastcmd'
 
 local function write(name, text)
     local f = assert(io.open(out .. '/' .. name, 'w'))
@@ -29,7 +30,13 @@ local function ignore_focus(model)
     return model
 end
 
+local shell = { 'bash', '-c',
+    'printf %s "$WEZTERM_RESTORE_CMD" > "$SESSION_OUT/env-$WEZTERM_PANE.txt"; sleep 6' }
+
 wezterm.on('gui-startup', function()
+    wezterm.GLOBAL.session = { seeds = {} }
+    local seeds = lastcmd.seed_store(wezterm.GLOBAL.session.seeds,
+        wezterm.json_encode, wezterm.json_parse)
     local store = store_mod.new {
         dir = state,
         encode = wezterm.json_encode,
@@ -48,14 +55,22 @@ wezterm.on('gui-startup', function()
         resolve_cwd = function(cwd) return cwd or wezterm.home_dir end,
         set_color = function() end,
         log = function() end,
+        seed = seeds.put,
+        shell = shell,
     })
 
     wezterm.time.call_after(2, function()
         local model = snapshot.capture(wezterm.mux, {
             colors = {}, last_active = {}, now = 1000, log = function() end,
+            last_for = function(p)
+                return lastcmd.for_pane(p, {
+                    read_agent = function() return nil end,
+                    read_seed = seeds.get,
+                })
+            end,
         })
         write('b.txt', snapshot.fingerprint(ignore_focus(model)))
     end)
 end)
 
-return { default_prog = { 'bash', '-c', 'sleep 6' } }
+return { default_prog = shell }

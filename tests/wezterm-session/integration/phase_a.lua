@@ -12,6 +12,7 @@ package.path = repo .. '/configs/wezterm/?.lua;' .. package.path
 
 local snapshot = require 'session.snapshot'
 local store_mod = require 'session.store'
+local lastcmd = require 'session.lastcmd'
 
 local function write(name, text)
     local f = assert(io.open(out .. '/' .. name, 'w'))
@@ -30,13 +31,23 @@ end
 
 wezterm.on('gui-startup', function()
     local tab, pane, win = wezterm.mux.spawn_window { cwd = '/tmp' }
-    pane:split { direction = 'Right', size = 0.25, cwd = repo }
+    -- What fish_preexec sends, with a fixed timestamp so the fingerprint is stable.
+    pane:split {
+        direction = 'Right', size = 0.25, cwd = repo,
+        args = { 'bash', '-c', [[printf '\033]1337;SetUserVar=wezterm_last_cmd=%s\007' "$(printf '1700000000000\techo restored' | base64 -w0)"; sleep 6]] },
+    }
     tab:set_title('Named')
     win:spawn_tab { cwd = wezterm.home_dir }
 
     wezterm.time.call_after(2, function()
         local model = snapshot.capture(wezterm.mux, {
             colors = {}, last_active = {}, now = 1000, log = function() end,
+            last_for = function(p)
+                return lastcmd.for_pane(p, {
+                    read_agent = function() return nil end,
+                    read_seed = function() return nil end,
+                })
+            end,
         })
         local store = store_mod.new {
             dir = state,

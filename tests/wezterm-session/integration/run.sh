@@ -32,4 +32,16 @@ if ! diff -u "$work/a.txt" "$work/b.txt"; then
     exit 1
 fi
 
+# Without this the comparison above would pass with the command lost on both sides.
+if ! grep -q 'cmd@1700000000000' "$work/a.txt"; then
+    echo 'FAIL: the pane command never reached the snapshot'
+    exit 1
+fi
+
+if ! grep -lqx 'echo restored' "$work"/env-*.txt 2>/dev/null; then
+    echo 'FAIL: no restored pane received WEZTERM_RESTORE_CMD'
+    ls -la "$work"
+    exit 1
+fi
+
 echo 'integration ok: restored session matches the captured one'
