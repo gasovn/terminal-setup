@@ -9,6 +9,7 @@ local engine_mod = require 'session.engine'
 local restore = require 'session.restore'
 local snapshot = require 'session.snapshot'
 local store_mod = require 'session.store'
+local lastcmd = require 'session.lastcmd'
 
 local M = {}
 
@@ -33,8 +34,40 @@ local function state_dir()
     return base .. '/wezterm-session'
 end
 
-local function make_ctx()
+-- Written by the SessionStart hook from agent-configs (wezterm-pane-agent.sh).
+-- Pane ids restart with every wezterm process, so the file name carries the
+-- GUI pid as well.
+local function read_agent(pane_id)
+    local path = string.format('%s/agents/%d-%s.json',
+        state_dir(), wezterm.procinfo.pid(), tostring(pane_id))
+    local f = io.open(path, 'r')
+    if f == nil then return nil end
+    local text = f:read('a')
+    f:close()
+    local ok, data = pcall(wezterm.json_parse, text)
+    if ok then return data end
+    return nil
+end
+
+-- Files of a wezterm that is gone point at panes that no longer exist; files of
+-- another running wezterm belong to it and stay.
+local function prune_agents()
+    local ok, files = pcall(wezterm.read_dir, state_dir() .. '/agents')
+    if not ok then return end
+    for _, path in ipairs(files) do
+        local pid = path:match('/(%d+)%-%d+%.json$')
+        if pid then
+            local alive = io.open('/proc/' .. pid .. '/stat', 'r')
+            if alive then alive:close() else os.remove(path) end
+        end
+    end
+end
+
+local function make_ctx(shell)
     wezterm.GLOBAL.session = wezterm.GLOBAL.session or { last_active = {} }
+    wezterm.GLOBAL.session.seeds = wezterm.GLOBAL.session.seeds or {}
+    local seeds = lastcmd.seed_store(wezterm.GLOBAL.session.seeds,
+        wezterm.json_encode, wezterm.json_parse)
 
     return {
         last_active = wezterm.GLOBAL.session.last_active,
@@ -55,6 +88,11 @@ local function make_ctx()
             wezterm.GLOBAL.tab_colors = wezterm.GLOBAL.tab_colors or {}
             wezterm.GLOBAL.tab_colors[tostring(tab_id)] = color
         end,
+        last_for = function(pane)
+            return lastcmd.for_pane(pane, { read_agent = read_agent, read_seed = seeds.get })
+        end,
+        seed = seeds.put,
+        shell = shell,
     }
 end
 
@@ -136,7 +174,7 @@ local function selector(eng, model, on_dismiss)
     }
 end
 
-function M.setup()
+function M.setup(opts)
     local store = store_mod.new {
         dir = state_dir(),
         encode = wezterm.json_encode,
@@ -149,7 +187,7 @@ function M.setup()
         store = store,
         snapshot = snapshot,
         restore = restore,
-        ctx = make_ctx(),
+        ctx = make_ctx(opts.shell),
         now = os.time,
         log = log,
     }
@@ -157,6 +195,7 @@ function M.setup()
     local pending, asking = nil, false
 
     wezterm.on('gui-startup', function(cmd)
+        prune_agents()
         local ok, saved = pcall(function() return eng:pending() end)
         if not ok then
             log('session: cannot read snapshot: ' .. tostring(saved))
