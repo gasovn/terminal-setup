@@ -7,23 +7,39 @@
 -- share r of the container, and the new pane lands on the side named by
 -- direction. The model stores exactly that number.
 
+local lastcmd = require 'session.lastcmd'
+
 local M = {}
 
-local function first_cwd(node)
-    if node.kind == 'leaf' then return node.cwd end
-    return first_cwd(node.a)
+local function first_leaf(node)
+    if node.kind == 'leaf' then return node end
+    return first_leaf(node.a)
+end
+
+-- set_environment_variables reaches a pane only when it is spawned with
+-- explicit args; with default_prog wezterm drops it (measured). Panes without
+-- a command keep spawning exactly as before.
+local function with_last(opts, leaf, ctx)
+    local env = lastcmd.restore_env(leaf.last)
+    if env then
+        opts.args = ctx.shell
+        opts.set_environment_variables = env
+    end
+    return opts
 end
 
 local function replay(pane, node, ctx, state)
     if node.kind == 'leaf' then
+        if node.last then ctx.seed(pane:pane_id(), node.last) end
         if node.zoomed then state.zoom_pane = pane end
         return
     end
-    local created = pane:split {
+    local leaf = first_leaf(node.b)
+    local created = pane:split(with_last({
         direction = node.dir,
         size = node.ratio,
-        cwd = ctx.resolve_cwd(first_cwd(node.b)),
-    }
+        cwd = ctx.resolve_cwd(leaf.cwd),
+    }, leaf, ctx))
     replay(pane, node.a, ctx, state)
     replay(created, node.b, ctx, state)
 end
@@ -44,16 +60,18 @@ function M.build(mux, windows, ctx)
     local created = {}
     for _, w in ipairs(windows) do
         local first = w.tabs[1]
-        local tab, pane, win = mux.spawn_window {
+        local first_pane_leaf = first_leaf(first.layout)
+        local tab, pane, win = mux.spawn_window(with_last({
             workspace = w.workspace,
-            cwd = ctx.resolve_cwd(first_cwd(first.layout)),
-        }
+            cwd = ctx.resolve_cwd(first_pane_leaf.cwd),
+        }, first_pane_leaf, ctx))
         apply_tab(tab, pane, first, ctx)
         local active = first.is_active and tab or nil
 
         for i = 2, #w.tabs do
             local model = w.tabs[i]
-            local t, p = win:spawn_tab { cwd = ctx.resolve_cwd(first_cwd(model.layout)) }
+            local leaf = first_leaf(model.layout)
+            local t, p = win:spawn_tab(with_last({ cwd = ctx.resolve_cwd(leaf.cwd) }, leaf, ctx))
             apply_tab(t, p, model, ctx)
             if model.is_active then active = t end
         end

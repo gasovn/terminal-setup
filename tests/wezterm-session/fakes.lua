@@ -32,6 +32,7 @@ function Pane:split(opts)
     table.insert(self.rec.calls, {
         op = 'split', on = self.id, dir = opts.direction,
         size = opts.size, cwd = opts.cwd, new = p.id,
+        args = opts.args, env = opts.set_environment_variables,
     })
     return p
 end
@@ -106,6 +107,7 @@ function Win:spawn_tab(opts)
     table.insert(self.tabs, tab)
     table.insert(self.rec.calls, {
         op = 'spawn_tab', win = self.id, cwd = opts.cwd, tab = tab.id,
+        pane = pane.id, args = opts.args, env = opts.set_environment_variables,
     })
     return tab, pane, self
 end
@@ -121,6 +123,7 @@ function M.mux(rec, windows)
             table.insert(rec.calls, {
                 op = 'spawn_window', workspace = opts.workspace,
                 cwd = opts.cwd, win = win.id, tab = tab.id,
+                pane = pane.id, args = opts.args, env = opts.set_environment_variables,
             })
             return tab, pane, win
         end,
