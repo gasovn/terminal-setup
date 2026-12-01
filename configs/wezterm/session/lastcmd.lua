@@ -46,21 +46,25 @@ local function quote(s)
     return "'" .. s:gsub('\\', '\\\\'):gsub("'", "\\'") .. "'"
 end
 
-local function is_interactive_codex(text)
+-- Returns the words before `codex` (its environment, e.g. CODEX_HOME), or nil
+-- when the command is not an interactive codex start.
+local function interactive_codex_prefix(text)
     local words = {}
     for w in text:gmatch('%S+') do words[#words + 1] = w end
     local i = 1
     if words[i] == 'env' then i = i + 1 end
     while words[i] and words[i]:match('^[%a_][%w_]*=') do i = i + 1 end
-    if words[i] ~= 'codex' then return false end
+    if words[i] ~= 'codex' then return nil end
     local sub = words[i + 1]
-    return sub == nil or not CODEX_SUBCOMMANDS[sub]
+    if sub ~= nil and CODEX_SUBCOMMANDS[sub] then return nil end
+    return table.concat(words, ' ', 1, i - 1) .. (i > 1 and ' ' or '')
 end
 
 function M.command_for(last)
     if type(last) ~= 'table' then return nil end
     if last.kind == 'cmd' and type(last.text) == 'string' then
-        if is_interactive_codex(last.text) then return 'codex resume --last' end
+        local prefix = interactive_codex_prefix(last.text)
+        if prefix then return prefix .. 'codex resume --last' end
         return last.text
     end
     if last.kind == 'claude' and type(last.session_id) == 'string' and last.session_id ~= '' then
@@ -109,7 +113,10 @@ function M.for_pane(pane, deps)
     end
 
     local agent = deps.read_agent(id)
-    if type(agent) ~= 'table' or agent.kind ~= 'claude' then agent = nil end
+    if type(agent) ~= 'table' or agent.kind ~= 'claude'
+        or type(agent.session_id) ~= 'string' or agent.session_id == '' then
+        agent = nil
+    end
 
     return M.newest(from_shell, agent, deps.read_seed(id))
 end
