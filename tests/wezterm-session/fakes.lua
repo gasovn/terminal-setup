@@ -15,6 +15,7 @@ function M.pane(rec, id, cwd)
 end
 
 function Pane:pane_id() return self.id end
+function Pane:get_user_vars() return self.user_vars or {} end
 
 function Pane:get_current_working_dir()
     if self.cwd == nil then return nil end

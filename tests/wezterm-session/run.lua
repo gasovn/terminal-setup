@@ -7,5 +7,6 @@ require 'test_snapshot'
 require 'test_store'
 require 'test_restore'
 require 'test_engine'
+require 'test_lastcmd'
 
 harness.report()
