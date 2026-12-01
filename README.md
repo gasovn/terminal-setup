@@ -21,8 +21,10 @@ WezTerm + Fish + Starship + Neovim (LazyVim) with a one-command theme switcher.
 directories and pane layout — and offers to rebuild them at the next start: everything,
 one particular window, or nothing. Choosing "start clean" moves the previous snapshot to
 `previous.json` instead of deleting it. The snapshot lives in
-`~/.local/state/wezterm-session/` and never enters the repository. Programs running in
-panes are not restored: a restored pane is a shell in the saved directory.
+`~/.local/state/wezterm-session/` and never enters the repository. Each pane also
+remembers its last command and gets it back typed into the prompt, not run: Claude Code
+comes back as `claude --resume <session>` with its profile (needs the
+`wezterm-pane-agent.sh` hook from agent-configs), Codex as `codex resume --last`.
 
 ---
 
