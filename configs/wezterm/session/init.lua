@@ -192,7 +192,11 @@ function M.setup(opts)
         ctx = make_ctx(opts.shell),
         now = os.time,
         log = log,
+        on_arm = function() wezterm.GLOBAL.session.armed = true end,
     }
+    -- A config reload rebuilds the engine but not gui-startup, so the armed
+    -- state is carried over in GLOBAL; a fresh process starts with it empty.
+    if wezterm.GLOBAL.session.armed then eng:arm() end
 
     local pending, asking = nil, false
 

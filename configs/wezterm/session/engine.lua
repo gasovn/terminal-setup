@@ -17,6 +17,7 @@ function M.new(deps)
         ctx = deps.ctx,
         now = deps.now or os.time,
         log = deps.log or function() end,
+        on_arm = deps.on_arm or function() end,
         armed = false,
         last_fingerprint = nil,
     }, Engine)
@@ -26,6 +27,7 @@ end
 -- otherwise a freshly opened empty window overwrites a set collected all day.
 function Engine:arm()
     self.armed = true
+    self.on_arm()
 end
 
 function Engine:tick()

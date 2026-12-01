@@ -16,7 +16,7 @@ local function fake_snapshot(state)
     }
 end
 
-local function new_engine(store, state)
+local function new_engine(store, state, on_arm)
     return engine_mod.new {
         mux = {},
         store = store,
@@ -25,6 +25,7 @@ local function new_engine(store, state)
         ctx = {},
         now = function() return 1000 end,
         log = function() end,
+        on_arm = on_arm,
     }
 end
 
@@ -69,6 +70,26 @@ h.it('rotates the snapshot aside and arms itself on start clean', function()
 
     h.eq(store.rotations, 1)
     h.eq(eng:tick(), true)
+end)
+
+h.it('reports arming through on_arm so it can outlive a config reload', function()
+    local store, state, armed = fake_store(), { windows = { {} }, marker = 'a' }, 0
+    local eng = new_engine(store, state, function() armed = armed + 1 end)
+
+    h.eq(armed, 0)
+    eng:arm()
+
+    h.eq(armed, 1)
+end)
+
+h.it('reports arming through on_arm after restoring and on start clean', function()
+    local store, state, armed = fake_store(), { windows = { {} }, marker = 'a' }, 0
+    local eng = new_engine(store, state, function() armed = armed + 1 end)
+
+    eng:restore_windows({ { workspace = 'main', tabs = {} } })
+    eng:start_clean()
+
+    h.eq(armed, 2)
 end)
 
 h.it('reports a failed capture instead of dying', function()
