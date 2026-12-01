@@ -11,6 +11,7 @@ local function ctx()
         last_active = {},
         now = 1000,
         log = function() end,
+        last_for = function() return nil end,
     }
 end
 
@@ -149,4 +150,35 @@ h.it('reacts to a focus change so window activity reaches the file', function()
     end
 
     h.eq(snapshot.fingerprint(focused_on(1)) ~= snapshot.fingerprint(focused_on(2)), true)
+end)
+
+h.it('records the last command of each pane', function()
+    local rec = fakes.recorder()
+    local c = ctx()
+    local last = { kind = 'cmd', text = 'ls -lha', at = 1700000000000 }
+    c.last_for = function(pane)
+        if pane:pane_id() == 2 then return last end
+    end
+
+    local tab = fakes.tab(rec, 7, '', {
+        { left = 0,  top = 0, width = 59, height = 24, pane = fakes.pane(rec, 1, '/a') },
+        { left = 60, top = 0, width = 20, height = 24, pane = fakes.pane(rec, 2, '/b') },
+    })
+    local model = snapshot.capture(fakes.mux(rec, { fakes.win(rec, 3, 'main', { tab }, true) }), c)
+
+    h.eq(model.windows[1].tabs[1].layout.a.last, nil)
+    h.eq(model.windows[1].tabs[1].layout.b.last, last)
+end)
+
+h.it('reacts to a new command in a pane', function()
+    local function with_last(last)
+        local m = one_pane_model('/a', 1000, 1000)
+        m.windows[1].tabs[1].layout.last = last
+        return m
+    end
+
+    h.eq(snapshot.fingerprint(with_last(nil))
+         ~= snapshot.fingerprint(with_last({ kind = 'cmd', text = 'ls', at = 1 })), true)
+    h.eq(snapshot.fingerprint(with_last({ kind = 'cmd', text = 'ls', at = 1 }))
+         ~= snapshot.fingerprint(with_last({ kind = 'cmd', text = 'ls', at = 2 })), true)
 end)

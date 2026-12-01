@@ -16,20 +16,21 @@ local function pane_cwd(pane)
     return url.file_path
 end
 
-local function to_model(node)
+local function to_model(node, ctx)
     if node.kind == 'leaf' then
         return {
             kind = 'leaf',
             cwd = pane_cwd(node.rect.pane),
             zoomed = node.rect.is_zoomed or false,
+            last = ctx.last_for(node.rect.pane),
         }
     end
     return {
         kind = 'split',
         dir = node.dir,
         ratio = node.ratio,
-        a = to_model(node.a),
-        b = to_model(node.b),
+        a = to_model(node.a, ctx),
+        b = to_model(node.b, ctx),
     }
 end
 
@@ -50,7 +51,7 @@ local function tab_model(info, ctx)
         title = title,
         color = ctx.colors[tostring(tab:tab_id())],
         is_active = info.is_active,
-        layout = to_model(tree),
+        layout = to_model(tree, ctx),
     }
 end
 
@@ -93,7 +94,9 @@ end
 -- without it moving between windows would never reach the file at all.
 local function fingerprint_node(node, out)
     if node.kind == 'leaf' then
-        out[#out + 1] = 'L:' .. tostring(node.cwd) .. ':' .. tostring(node.zoomed)
+        local last = node.last
+        out[#out + 1] = 'L:' .. tostring(node.cwd) .. ':' .. tostring(node.zoomed) .. ':'
+            .. (last and (tostring(last.kind) .. '@' .. string.format('%.0f', last.at)) or '-')
         return
     end
     out[#out + 1] = string.format('S:%s:%.2f', node.dir, node.ratio)
