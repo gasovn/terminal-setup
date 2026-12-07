@@ -170,6 +170,26 @@ h.it('records the last command of each pane', function()
     h.eq(model.windows[1].tabs[1].layout.b.last, last)
 end)
 
+h.it('saves a claude pane in the directory its session was started in', function()
+    local rec = fakes.recorder()
+    local c = ctx()
+    local started = { kind = 'claude', session_id = 'x', at = 5, cwd = '/home/wolf/code/auto-system' }
+    local unknown = { kind = 'claude', session_id = 'y', at = 5 }
+    c.last_for = function(pane)
+        return ({ started, unknown })[pane:pane_id()]
+    end
+
+    local tab = fakes.tab(rec, 7, '', {
+        { left = 0,  top = 0, width = 59, height = 24,
+          pane = fakes.pane(rec, 1, '/home/wolf/code/infra-inventory') },
+        { left = 60, top = 0, width = 20, height = 24, pane = fakes.pane(rec, 2, '/b') },
+    })
+    local model = snapshot.capture(fakes.mux(rec, { fakes.win(rec, 3, 'main', { tab }, true) }), c)
+
+    h.eq(model.windows[1].tabs[1].layout.a.cwd, '/home/wolf/code/auto-system')
+    h.eq(model.windows[1].tabs[1].layout.b.cwd, '/b')
+end)
+
 h.it('reacts to a new command in a pane', function()
     local function with_last(last)
         local m = one_pane_model('/a', 1000, 1000)

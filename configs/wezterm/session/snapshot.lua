@@ -16,13 +16,24 @@ local function pane_cwd(pane)
     return url.file_path
 end
 
+-- Claude changes its own working directory on every `cd` its Bash tool runs,
+-- and wezterm reports the pane's directory from that process. A pane running
+-- Claude is therefore saved in the directory the session was started in.
+local function leaf_cwd(pane, last)
+    if last and last.kind == 'claude' and type(last.cwd) == 'string' and last.cwd ~= '' then
+        return last.cwd
+    end
+    return pane_cwd(pane)
+end
+
 local function to_model(node, ctx)
     if node.kind == 'leaf' then
+        local last = ctx.last_for(node.rect.pane)
         return {
             kind = 'leaf',
-            cwd = pane_cwd(node.rect.pane),
+            cwd = leaf_cwd(node.rect.pane, last),
             zoomed = node.rect.is_zoomed or false,
-            last = ctx.last_for(node.rect.pane),
+            last = last,
         }
     end
     return {

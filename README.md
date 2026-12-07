@@ -23,8 +23,9 @@ one particular window, or nothing. Choosing "start clean" moves the previous sna
 `previous.json` instead of deleting it. The snapshot lives in
 `~/.local/state/wezterm-session/` and never enters the repository. Each pane also
 remembers its last command and gets it back typed into the prompt, not run: Claude Code
-comes back as `claude --resume <session>` with its profile (needs the
-`wezterm-pane-agent.sh` hook from agent-configs), Codex as `codex resume --last`.
+comes back as `claude --resume <session>` with its profile, in the directory the session
+was started in (needs the `wezterm-pane-agent.sh` hook from agent-configs), Codex as
+`codex resume --last`.
 
 ---
 
