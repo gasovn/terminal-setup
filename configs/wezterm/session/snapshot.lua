@@ -16,9 +16,10 @@ local function pane_cwd(pane)
     return url.file_path
 end
 
--- Claude changes its own working directory on every `cd` its Bash tool runs,
--- and wezterm reports the pane's directory from that process. A pane running
--- Claude is therefore saved in the directory the session was started in.
+-- wezterm reports the pane's directory from the process running in it, and
+-- Claude can change its own (its code does so when entering or leaving a git
+-- worktree). A pane running Claude is therefore saved in the directory the
+-- session was started in, which is where `--resume` has to run.
 local function leaf_cwd(pane, last)
     if last and last.kind == 'claude' and type(last.cwd) == 'string' and last.cwd ~= '' then
         return last.cwd

@@ -161,10 +161,11 @@ h.it('hands every restored pane its own last command', function()
     h.eq(by_op.split.env, { WEZTERM_RESTORE_CMD = 'make test' })
     h.eq(by_op.spawn_tab.env, { WEZTERM_RESTORE_CMD = 'codex resume --last' })
     -- wezterm applies set_environment_variables only to a pane given explicit
-    -- args; with default_prog the variable never arrives (measured).
-    h.eq(by_op.spawn_window.args, { '/usr/bin/fish' })
-    h.eq(by_op.split.args, { '/usr/bin/fish' })
-    h.eq(by_op.spawn_tab.args, { '/usr/bin/fish' })
+    -- args, and ignores cwd for such a pane: the shell changes directory itself
+    -- (both measured).
+    h.eq(by_op.spawn_window.args, { '/usr/bin/env', '-C', '/a', '/usr/bin/fish' })
+    h.eq(by_op.split.args, { '/usr/bin/env', '-C', '/b', '/usr/bin/fish' })
+    h.eq(by_op.spawn_tab.args, { '/usr/bin/env', '-C', '/c', '/usr/bin/fish' })
 end)
 
 h.it('spawns a pane without a last command with no extra environment', function()

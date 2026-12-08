@@ -17,12 +17,17 @@ local function first_leaf(node)
 end
 
 -- set_environment_variables reaches a pane only when it is spawned with
--- explicit args; with default_prog wezterm drops it (measured). Panes without
--- a command keep spawning exactly as before.
+-- explicit args; with default_prog wezterm drops it. With explicit args, in
+-- turn, wezterm ignores cwd and starts the pane in the directory of the pane
+-- it was spawned from (both measured on wezterm 20261127_091011_1026152a), so
+-- the shell is started through `env -C`. Panes without a command keep
+-- spawning exactly as before.
 local function with_last(opts, leaf, ctx)
     local env = lastcmd.restore_env(leaf.last)
     if env then
-        opts.args = ctx.shell
+        local args = { '/usr/bin/env', '-C', opts.cwd }
+        for _, a in ipairs(ctx.shell) do args[#args + 1] = a end
+        opts.args = args
         opts.set_environment_variables = env
     end
     return opts

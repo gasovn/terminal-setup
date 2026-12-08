@@ -32,9 +32,11 @@ end
 wezterm.on('gui-startup', function()
     local tab, pane, win = wezterm.mux.spawn_window { cwd = '/tmp' }
     -- What fish_preexec sends, with a fixed timestamp so the fingerprint is stable.
+    -- wezterm ignores cwd for a pane given args, hence `env -C`: the pane must
+    -- sit in a directory of its own, or a restore that drops it goes unnoticed.
     pane:split {
-        direction = 'Right', size = 0.25, cwd = repo,
-        args = { 'bash', '-c', [[printf '\033]1337;SetUserVar=wezterm_last_cmd=%s\007' "$(printf '1700000000000\techo restored' | base64 -w0)"; sleep 6]] },
+        direction = 'Right', size = 0.25,
+        args = { 'env', '-C', repo, 'bash', '-c', [[printf '\033]1337;SetUserVar=wezterm_last_cmd=%s\007' "$(printf '1700000000000\techo restored' | base64 -w0)"; sleep 6]] },
     }
     tab:set_title('Named')
     win:spawn_tab { cwd = wezterm.home_dir }

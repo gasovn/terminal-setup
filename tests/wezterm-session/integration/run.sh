@@ -38,6 +38,13 @@ if ! grep -q 'cmd@1700000000000' "$work/a.txt"; then
     exit 1
 fi
 
+# Likewise for the directory of the pane with a command: if it lands in its
+# neighbour's directory on both sides, the comparison passes.
+if ! grep -qF "L:$repo" "$work/a.txt"; then
+    echo 'FAIL: the pane with a command never reached its own directory'
+    exit 1
+fi
+
 if ! grep -lqx 'echo restored' "$work"/env-*.txt 2>/dev/null; then
     echo 'FAIL: no restored pane received WEZTERM_RESTORE_CMD'
     ls -la "$work"
