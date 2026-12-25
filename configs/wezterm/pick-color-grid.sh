@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 2D color-grid picker for the Ctrl+Shift+L "set tab color" WezTerm binding.
 # Spawned in its own tab with the target tab_id as $1. Draws a matrix of
-# truecolor squares — a top row of named theme colors, then a hue x lightness
+# truecolor squares — a top row of pastel rainbow colors, then a hue x lightness
 # body and a grayscale row — navigated with the arrow keys or the mouse.
 #   arrows / mouse move : move selection      Enter / Space / click : pick
 #   #                   : type a #rrggbb      r : reset      q / Esc : cancel
@@ -62,13 +62,13 @@ cell_r=(); cell_g=(); cell_b=(); cell_hex=(); cell_label=()
 rowstart=(); rowlen=(); rows=0
 push_cell() { cell_r+=("$1"); cell_g+=("$2"); cell_b+=("$3"); cell_hex+=("$4"); cell_label+=("$5"); }
 
-# Row 0 — named theme colors (Gruvbox Material).
-theme_hex=('#ea6962' '#a9b665' '#d8a657' '#7daea3' '#d3869b' '#e78a4e')
-theme_name=('red' 'green' 'yellow' 'blue' 'purple' 'peach')
-rowstart+=("${#cell_hex[@]}"); rowlen+=("${#theme_hex[@]}"); rows=$(( rows + 1 ))
-for i in "${!theme_hex[@]}"; do
-  h=${theme_hex[i]}
-  push_cell "$((16#${h:1:2}))" "$((16#${h:3:2}))" "$((16#${h:5:2}))" "$h" "${theme_name[i]}"
+# Row 0 — the seven rainbow colors in pastel, plus pink.
+rainbow_hex=('#ff8a8a' '#ffbe75' '#f9f07a' '#8fe388' '#7ad7f0' '#86a8ff' '#bf94ff' '#ff8fd0')
+rainbow_name=('red' 'orange' 'yellow' 'green' 'light blue' 'blue' 'violet' 'pink')
+rowstart+=("${#cell_hex[@]}"); rowlen+=("${#rainbow_hex[@]}"); rows=$(( rows + 1 ))
+for i in "${!rainbow_hex[@]}"; do
+  h=${rainbow_hex[i]}
+  push_cell "$((16#${h:1:2}))" "$((16#${h:3:2}))" "$((16#${h:5:2}))" "$h" "${rainbow_name[i]}"
 done
 
 # Rows 1..N — hue (12 columns) x lightness.
